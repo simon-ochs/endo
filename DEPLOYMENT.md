@@ -4,90 +4,51 @@ Full AWS deployment for dev and prod environments using Lambda (free tier eligib
 
 ## Prerequisites
 
-- AWS Account with credentials configured (`aws configure`)
-- Terraform >= 1.0
-- Python 3.11+
+- AWS account with credentials configured (`aws configure`)
+- AWS CLI, Terraform >= 1.0, Python 3.11+ with pip, Node 20+, zip
+- [Dexcom developer](https://developer.dexcom.com) app (client ID and secret)
 
 ## Deploy Infrastructure
 
-**1. Package Lambda functions**
+**1. Package Lambda code** (all three are required by Terraform)
 
-Package user management API:
 ```bash
-./scripts/package-lambda.sh
+./scripts/package-lambda.sh             # API
+./shared/build-layer.sh                 # shared models and adapters
+./data-ingestion/layer/build-layer.sh   # requests
 ```
 
-Build data ingestion layer:
-```bash
-cd data-ingestion/layer
-./build-layer.sh
-cd ../..
-```
-
-This creates:
-- `user-management-api/lambda-package/deployment.zip` - User management API
-- `data-ingestion/layer/requests-layer.zip` - Shared dependencies layer
-
-**2. Apply Terraform**
+**2. First apply**
 
 ```bash
 cd terraform
-cp dev.tfvars.example dev.tfvars  # First time only
-terraform init                    # First time only
+cp dev.tfvars.example dev.tfvars   # fill in Dexcom credentials and sender_email
+terraform init
 terraform apply -var-file="dev.tfvars"
 ```
 
-This deploys:
-- **User Management**: Lambda function, API Gateway, Cognito user pool, DynamoDB tables
-- **Data Ingestion**: Coordinator Lambda, Worker Lambda, SQS queue, S3 bucket, EventBridge schedule
-- **Data Processing**: Processor Lambda, SQS queue, EventBridge weekly schedule
-- **Email Service**: Email sender Lambda, SQS queue, SES email identity
-- **Shared**: IAM roles, CloudWatch logs
+S3 bucket names are global, so change `project_name` if `endo` is taken.
 
-**3. Verify SES email sender**
+**3. Second apply with real URLs**
 
-For the email service to work, verify the sender email in AWS SES:
+Replace the URL placeholders in `dev.tfvars` using `terraform output cloudfront_url` and `terraform output api_url`, then apply again. Register the same `dexcom_redirect_uri` in your Dexcom app.
+
+**4. Verify the SES sender**
+
+Click the verification link AWS emails to `sender_email`. In SES sandbox mode, recipient addresses must be verified too:
 
 ```bash
-aws ses verify-email-identity --email-address your-sender@example.com --region us-east-1
+aws ses verify-email-identity --email-address recipient@example.com --region us-east-1
 ```
 
-Check your inbox for the verification email and click the link. You can verify the status with:
+## Deploy Frontend
 
 ```bash
-aws ses get-identity-verification-attributes --identities your-sender@example.com --region us-east-1
-```
-
-**Note**: In SES sandbox mode, you must also verify recipient email addresses. For production, request SES production access.
-
-## Deploy Frontend to CloudFront
-
-**Build and deploy the UI to S3/CloudFront:**
-
-```bash
+cd ui && npm ci && cd ..
 ./scripts/deploy-ui.sh
 ```
 
-The script will:
-- Get the API URL from Terraform
-- Build the React app with production optimizations and injected API URL
-- Upload files to S3 with proper caching headers
-- Invalidate CloudFront cache
-- Display the CloudFront URL where your app is live
-
-**Note**: The first deployment may take 10-15 minutes for CloudFront to fully distribute.
-
-## Local Development
-
-To run frontend locally:
-
-```bash
-cd ui
-export REACT_APP_API_URL=$(cd ../terraform && terraform output -raw api_url)
-npm start
-```
-
-This starts the dev server at http://localhost:3000
+This builds the app with the API URL, syncs it to S3 and invalidates CloudFront. The first distribution can take 10-15 minutes.
 
 ## Cleanup
 
@@ -95,3 +56,5 @@ This starts the dev server at http://localhost:3000
 cd terraform
 terraform destroy -var-file="dev.tfvars"
 ```
+
+S3 buckets must be emptied before they can be destroyed.
