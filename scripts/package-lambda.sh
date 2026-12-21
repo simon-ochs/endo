@@ -14,14 +14,12 @@ cd "$API_DIR"
 
 # Install dependencies to temp directory
 echo "Installing dependencies..."
-source .venv/bin/activate
-pip install \
+python3 -m pip install \
 -r requirements.txt \
 -t "$TEMP_DIR" \
 --platform manylinux2014_x86_64 \
 --python-version 3.11 \
 --only-binary=:all:
-deactivate
 
 # Copy application code to temp directory
 echo "Copying application code..."

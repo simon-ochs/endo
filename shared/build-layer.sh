@@ -19,6 +19,7 @@ mkdir -p "$BUILD_DIR/python"
 # Copy shared modules
 cp -r "$SCRIPT_DIR"/*.py "$BUILD_DIR/python/"
 cp -r "$SCRIPT_DIR"/adapters "$BUILD_DIR/python/"
+find "$BUILD_DIR" -type d -name "__pycache__" -prune -exec rm -rf {} +
 
 # Create zip
 cd "$BUILD_DIR"
