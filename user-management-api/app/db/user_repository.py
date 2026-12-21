@@ -88,9 +88,6 @@ class UserRepository:
             if "last_name" in updates:
                 update_expression_parts.append("last_name = :ln")
                 expression_values[":ln"] = updates["last_name"]
-            if "email" in updates:
-                update_expression_parts.append("email = :em")
-                expression_values[":em"] = updates["email"]
 
             self._users_table.update_item(
                 Key={'user_id': user_id},

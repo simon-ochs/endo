@@ -2,7 +2,7 @@ import re
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, EmailStr, Field, AfterValidator, SecretStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, AfterValidator, SecretStr
 
 
 def validate_name(name: str | None) -> str | None:
@@ -57,7 +57,9 @@ class LoginResponse(BaseModel):
     user: UserResponse
 
 class UserUpdateRequest(BaseModel):
-    email: EmailStr | None = None
+    # Email is the Cognito username, so it can't be changed here
+    model_config = ConfigDict(extra="forbid")
+
     first_name: Annotated[str | None, AfterValidator(validate_name)] = None
     last_name: Annotated[str | None, AfterValidator(validate_name)] = None
 
