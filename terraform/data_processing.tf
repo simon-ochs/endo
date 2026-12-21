@@ -213,11 +213,11 @@ resource "aws_lambda_event_source_mapping" "data_processing_sqs_trigger" {
 }
 
 # EventBridge Schedule for Weekly Processing
-# Runs every Sunday at midnight UTC
+# Runs Sunday at noon UTC, after that day's 6 AM ingestion has saved Saturday's data
 resource "aws_cloudwatch_event_rule" "weekly_processing" {
   name                = "${var.project_name}-data-processing-weekly-${var.environment}"
-  description         = "Trigger data processing coordinator every Sunday at midnight UTC"
-  schedule_expression = "cron(0 0 ? * SUN *)"
+  description         = "Trigger data processing coordinator every Sunday at noon UTC"
+  schedule_expression = "cron(0 12 ? * SUN *)"
 
   tags = {
     Name        = "${var.project_name}-data-processing-weekly-${var.environment}"
