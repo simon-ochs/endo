@@ -53,8 +53,6 @@ def lambda_handler(event, context):
                 logger.debug(f'User {user_id} has no Dexcom credentials, skipping.')
                 skipped_count += 1
                 continue
-
-            dexcom_creds = dexcom_response['Item']
         except Exception as e:
             logger.error(f'Failed to get Dexcom credentials for user {user_id}: {str(e)}')
             failed_count += 1
@@ -63,12 +61,7 @@ def lambda_handler(event, context):
         try:
             sqs.send_message(
                 QueueUrl=SQS_QUEUE_URL,
-                MessageBody=json.dumps({
-                    'user_id': user_id,
-                    'access_token': dexcom_creds['access_token'],
-                    'refresh_token': dexcom_creds['refresh_token'],
-                    'expires_at': dexcom_creds['expires_at']
-                })
+                MessageBody=json.dumps({'user_id': user_id})
             )
             enqueued_count += 1
         except Exception as e:
