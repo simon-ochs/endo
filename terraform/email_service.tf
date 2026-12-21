@@ -11,7 +11,7 @@ resource "aws_sqs_queue" "email_service_dlq" {
 
 resource "aws_sqs_queue" "email_service" {
   name                       = "${var.project_name}-email-service-queue-${var.environment}"
-  visibility_timeout_seconds = 300 # 5 minutes (match Lambda timeout)
+  visibility_timeout_seconds = 300    # 5 minutes (match Lambda timeout)
   message_retention_seconds  = 345600 # 4 days
 
   redrive_policy = jsonencode({
@@ -138,13 +138,13 @@ data "archive_file" "email_sender_lambda" {
 resource "aws_lambda_function" "email_sender" {
   filename                       = data.archive_file.email_sender_lambda.output_path
   function_name                  = "${var.project_name}-email-sender-${var.environment}"
-  role                          = aws_iam_role.email_service_lambda_role.arn
-  handler                       = "lambda_function.lambda_handler"
-  runtime                       = "python3.11"
-  timeout                       = 60
-  memory_size                   = 128
+  role                           = aws_iam_role.email_service_lambda_role.arn
+  handler                        = "lambda_function.lambda_handler"
+  runtime                        = "python3.11"
+  timeout                        = 60
+  memory_size                    = 128
   reserved_concurrent_executions = 10
-  source_code_hash              = data.archive_file.email_sender_lambda.output_base64sha256
+  source_code_hash               = data.archive_file.email_sender_lambda.output_base64sha256
 
   environment {
     variables = {
