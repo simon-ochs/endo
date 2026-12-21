@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import authService from '../services/auth';
+import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { ApiError } from '../types';
 import DisplayField from './DisplayField';
@@ -8,10 +9,12 @@ import DisplayField from './DisplayField';
 const SecuritySettings: React.FC = () => {
   const navigate = useNavigate();
   const { addToast } = useToast();
+  const { logout } = useAuth();
 
   const handleDeactivateAccount = async () => {
     try {
       await authService.deactivateAccount();
+      await logout();
       addToast('Account deactivated successfully.', 'success');
       navigate('/login');
     } catch (err) {
