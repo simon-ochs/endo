@@ -171,6 +171,7 @@ data "archive_file" "data_processor_lambda" {
   type        = "zip"
   source_dir  = "../data-processing/processor"
   output_path = "../data-processing/processor/processor.zip"
+  excludes    = ["processor.zip", "__pycache__"]
 }
 
 resource "aws_lambda_function" "data_processor" {
