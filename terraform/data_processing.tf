@@ -11,7 +11,7 @@ resource "aws_sqs_queue" "data_processing_dlq" {
 
 resource "aws_sqs_queue" "data_processing" {
   name                       = "${var.project_name}-data-processing-queue-${var.environment}"
-  visibility_timeout_seconds = 300 # 5 minutes (match Lambda timeout)
+  visibility_timeout_seconds = 300    # 5 minutes (match Lambda timeout)
   message_retention_seconds  = 345600 # 4 days
 
   redrive_policy = jsonencode({
@@ -145,11 +145,11 @@ data "archive_file" "data_coordinator_lambda" {
 resource "aws_lambda_function" "data_processing_coordinator" {
   filename         = data.archive_file.data_coordinator_lambda.output_path
   function_name    = "${var.project_name}-data-processing-coordinator-${var.environment}"
-  role            = aws_iam_role.data_processing_lambda_role.arn
-  handler         = "lambda_function.lambda_handler"
-  runtime         = "python3.11"
-  timeout         = 60
-  memory_size     = 256
+  role             = aws_iam_role.data_processing_lambda_role.arn
+  handler          = "lambda_function.lambda_handler"
+  runtime          = "python3.11"
+  timeout          = 60
+  memory_size      = 256
   source_code_hash = data.archive_file.data_coordinator_lambda.output_base64sha256
 
   environment {
@@ -177,13 +177,13 @@ data "archive_file" "data_processor_lambda" {
 resource "aws_lambda_function" "data_processor" {
   filename                       = data.archive_file.data_processor_lambda.output_path
   function_name                  = "${var.project_name}-data-processor-${var.environment}"
-  role                          = aws_iam_role.data_processing_lambda_role.arn
-  handler                       = "lambda_function.lambda_handler"
-  runtime                       = "python3.11"
-  timeout                       = 300 # 5 minutes
-  memory_size                   = 512
+  role                           = aws_iam_role.data_processing_lambda_role.arn
+  handler                        = "lambda_function.lambda_handler"
+  runtime                        = "python3.11"
+  timeout                        = 300 # 5 minutes
+  memory_size                    = 512
   reserved_concurrent_executions = 10
-  source_code_hash              = data.archive_file.data_processor_lambda.output_base64sha256
+  source_code_hash               = data.archive_file.data_processor_lambda.output_base64sha256
 
   layers = [
     aws_lambda_layer_version.shared_layer.arn

@@ -50,7 +50,7 @@ resource "aws_sqs_queue" "data_ingestion_dlq" {
 
 resource "aws_sqs_queue" "data_ingestion" {
   name                       = "${var.project_name}-data-ingestion-queue-${var.environment}"
-  visibility_timeout_seconds = 300 # 5 minutes (match Lambda timeout)
+  visibility_timeout_seconds = 300    # 5 minutes (match Lambda timeout)
   message_retention_seconds  = 345600 # 4 days
 
   redrive_policy = jsonencode({
@@ -201,11 +201,11 @@ data "archive_file" "coordinator_lambda" {
 resource "aws_lambda_function" "data_ingestion_coordinator" {
   filename         = data.archive_file.coordinator_lambda.output_path
   function_name    = "${var.project_name}-data-ingestion-coordinator-${var.environment}"
-  role            = aws_iam_role.data_ingestion_lambda_role.arn
-  handler         = "lambda_function.lambda_handler"
-  runtime         = "python3.11"
-  timeout         = 60
-  memory_size     = 256
+  role             = aws_iam_role.data_ingestion_lambda_role.arn
+  handler          = "lambda_function.lambda_handler"
+  runtime          = "python3.11"
+  timeout          = 60
+  memory_size      = 256
   source_code_hash = data.archive_file.coordinator_lambda.output_base64sha256
 
   layers = [
@@ -238,13 +238,13 @@ data "archive_file" "worker_lambda" {
 resource "aws_lambda_function" "data_ingestion_worker" {
   filename                       = data.archive_file.worker_lambda.output_path
   function_name                  = "${var.project_name}-data-ingestion-worker-${var.environment}"
-  role                          = aws_iam_role.data_ingestion_lambda_role.arn
-  handler                       = "lambda_function.lambda_handler"
-  runtime                       = "python3.11"
-  timeout                       = 300 # 5 minutes
-  memory_size                   = 512
+  role                           = aws_iam_role.data_ingestion_lambda_role.arn
+  handler                        = "lambda_function.lambda_handler"
+  runtime                        = "python3.11"
+  timeout                        = 300 # 5 minutes
+  memory_size                    = 512
   reserved_concurrent_executions = 10
-  source_code_hash              = data.archive_file.worker_lambda.output_base64sha256
+  source_code_hash               = data.archive_file.worker_lambda.output_base64sha256
 
   layers = [
     aws_lambda_layer_version.shared_layer.arn,
@@ -253,12 +253,12 @@ resource "aws_lambda_function" "data_ingestion_worker" {
 
   environment {
     variables = {
-      DEXCOM_API_BASE_URL         = var.dexcom_api_base_url
-      DEXCOM_CLIENT_ID            = var.dexcom_client_id
-      DEXCOM_CLIENT_SECRET        = var.dexcom_client_secret
-      DEXCOM_CREDENTIALS_TABLE    = aws_dynamodb_table.dexcom_credentials.name
-      S3_BUCKET_NAME              = aws_s3_bucket.glucose_data.bucket
-      LOG_LEVEL                   = "INFO"
+      DEXCOM_API_BASE_URL      = var.dexcom_api_base_url
+      DEXCOM_CLIENT_ID         = var.dexcom_client_id
+      DEXCOM_CLIENT_SECRET     = var.dexcom_client_secret
+      DEXCOM_CREDENTIALS_TABLE = aws_dynamodb_table.dexcom_credentials.name
+      S3_BUCKET_NAME           = aws_s3_bucket.glucose_data.bucket
+      LOG_LEVEL                = "INFO"
     }
   }
 
