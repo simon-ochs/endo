@@ -3,7 +3,7 @@ import logging
 import os
 from datetime import datetime, timezone, timedelta, date
 from decimal import Decimal
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Tuple
 
 import boto3
 
@@ -23,8 +23,9 @@ GLUCOSE_INSIGHTS_TABLE = os.environ['GLUCOSE_INSIGHTS_TABLE']
 EMAIL_QUEUE_URL = os.environ.get('EMAIL_QUEUE_URL')
 
 
-def fetch_data_from_s3(user_id: str, days: int = 7) -> List[GlucoseReading]:
+def fetch_data_from_s3(user_id: str, days: int = 7) -> Tuple[List[GlucoseReading], List[date]]:
     all_readings = []
+    data_dates = []  # UTC dates that had readings
 
     end_date = datetime.now(timezone.utc).date()
     start_date = end_date - timedelta(days=days)
@@ -32,8 +33,6 @@ def fetch_data_from_s3(user_id: str, days: int = 7) -> List[GlucoseReading]:
     logger.info(f'Fetching data for user {user_id} from {start_date} to {end_date}...')
 
     current_date = start_date
-    files_found = 0
-
     while current_date <= end_date:
         s3_key = f'normalized/user_id={user_id}/readings_date={current_date.isoformat()}/readings.json'
 
@@ -42,6 +41,7 @@ def fetch_data_from_s3(user_id: str, days: int = 7) -> List[GlucoseReading]:
             data = json.loads(response['Body'].read().decode('utf-8'))
 
             readings = data.get('readings', [])
+            count_before = len(all_readings)
 
             for reading in readings:
                 try:
@@ -55,7 +55,8 @@ def fetch_data_from_s3(user_id: str, days: int = 7) -> List[GlucoseReading]:
                     logger.warning(f"Failed to parse reading in {s3_key}: {e}")
                     continue
 
-            files_found += 1
+            if len(all_readings) > count_before:
+                data_dates.append(current_date)
         except s3.exceptions.NoSuchKey:
             logger.debug(f'No data found for {current_date} (key: {s3_key}).')
         except Exception as e:
@@ -64,8 +65,8 @@ def fetch_data_from_s3(user_id: str, days: int = 7) -> List[GlucoseReading]:
 
         current_date += timedelta(days=1)
 
-    logger.info(f'Fetched total of {len(all_readings)} readings from {files_found} file(s) for user {user_id}.')
-    return all_readings
+    logger.info(f'Fetched total of {len(all_readings)} readings from {len(data_dates)} file(s) for user {user_id}.')
+    return all_readings, data_dates
 
 def store_insights(
     user_id: str,
@@ -123,18 +124,18 @@ def fetch_previous_week_aggregates(user_id: str, current_period_end: date) -> Di
         return None
 
 
-def process_user_data(user_id: str) -> str:
-    readings = fetch_data_from_s3(user_id, days=7)
+def process_user_data(user_id: str) -> str | None:
+    readings, data_dates = fetch_data_from_s3(user_id, days=7)
 
     if not readings:
-        raise ValueError(f'No readings found for user {user_id}. Cannot generate insights.')
+        logger.info(f'No readings found for user {user_id}, skipping.')
+        return None
 
     logger.info(f'Processing {len(readings)} readings for user {user_id}...')
 
-    # Get date range from readings
-    timestamps = [r.timestamp_local for r in readings if isinstance(r.timestamp_local, datetime)]
-    period_start_date = min(timestamps).date()
-    period_end_date = max(timestamps).date()
+    # Use UTC file dates: local timestamps can spill into an extra calendar day
+    period_start_date = data_dates[0]
+    period_end_date = data_dates[-1]
     num_days = (period_end_date - period_start_date).days + 1
 
     aggregates = calculate_aggregates(readings, num_days)
@@ -185,6 +186,9 @@ def lambda_handler(event, context):
         except Exception as e:
             logger.error(f'Error processing user {user_id}: {str(e)}')
             raise  # Let SQS handle retry
+
+        if report_key is None:
+            continue
 
         try:
             queue_for_email(user_id, report_key)
