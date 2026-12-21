@@ -21,14 +21,6 @@ def get_current_user_profile(current_user: dict = Depends(get_current_user)):
 @router.put("/me", response_model=UserResponse)
 def update_current_user(req: UserUpdateRequest, current_user: dict = Depends(get_current_user), db=Depends(get_db)):
     """Update current user's profile."""
-    if req.email and req.email != current_user["email"]:
-        existing_user = db.get_by_email(req.email)
-        if existing_user:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="An account with this email already exists."
-            )
-
     success = db.update_profile(
         user_id=current_user["user_id"],
         updates=req.model_dump(exclude_none=True)

@@ -9,7 +9,6 @@ import EditableField from './EditableField';
 interface ProfileForm {
   first_name: string;
   last_name: string;
-  email: string;
 }
 
 const ProfileSection: React.FC = () => {
@@ -18,16 +17,14 @@ const ProfileSection: React.FC = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [profileForm, setProfileForm] = useState<ProfileForm>({
     first_name: '',
-    last_name: '',
-    email: ''
+    last_name: ''
   });
 
   useEffect(() => {
     if (user) {
       setProfileForm({
         first_name: user.first_name,
-        last_name: user.last_name,
-        email: user.email
+        last_name: user.last_name
       });
     }
   }, [user]);
@@ -48,8 +45,7 @@ const ProfileSection: React.FC = () => {
     setIsEditing(false);
     setProfileForm({
       first_name: user.first_name,
-      last_name: user.last_name,
-      email: user.email
+      last_name: user.last_name
     });
   };
 
@@ -61,9 +57,6 @@ const ProfileSection: React.FC = () => {
       }
       if (profileForm.last_name !== user.last_name) {
         changes.last_name = profileForm.last_name;
-      }
-      if (profileForm.email !== user.email) {
-        changes.email = profileForm.email;
       }
 
       const updatedUserData = await authService.updateProfile(changes);
@@ -102,14 +95,7 @@ const ProfileSection: React.FC = () => {
               onChange={handleFieldChange}
               required
             />
-            <EditableField
-              label="Email"
-              name="email"
-              type="email"
-              value={profileForm.email}
-              onChange={handleFieldChange}
-              required
-            />
+            <DisplayField label="Email" value={user.email} />
           </div>
           <div className="button-group">
             <button onClick={handleSave} className="btn btn-primary">

@@ -85,7 +85,7 @@ const authService = {
     return !!(token && user);
   },
 
-  updateProfile: async (profileData: Partial<{ first_name: string; last_name: string; email: string }>): Promise<User> => {
+  updateProfile: async (profileData: Partial<{ first_name: string; last_name: string }>): Promise<User> => {
     try {
       const token = localStorage.getItem('token');
       if (!token) {
