@@ -52,9 +52,11 @@ def refresh_access_token(credentials: dict) -> str:
     table = dynamodb.Table(DEXCOM_CREDENTIALS_TABLE)
     table.update_item(
         Key={'user_id': credentials['user_id']},
-        UpdateExpression='SET access_token = :token, expires_at = :expires',
+        UpdateExpression='SET access_token = :token, refresh_token = :refresh, expires_at = :expires',
         ExpressionAttributeValues={
             ':token': token_data['access_token'],
+            # Dexcom refresh tokens are single-use
+            ':refresh': token_data['refresh_token'],
             ':expires': expires_at.isoformat()
         }
     )
@@ -122,12 +124,12 @@ def lambda_handler(event, context):
         logger.info(f'Processing data ingestion request for user: {user_id}.')
 
         try:
-            credentials = {
-                'user_id': user_id,
-                'access_token': message_body['access_token'],
-                'refresh_token': message_body['refresh_token'],
-                'expires_at': message_body['expires_at']
-            }
+            # Read at processing time so retries never reuse a rotated refresh token
+            table = dynamodb.Table(DEXCOM_CREDENTIALS_TABLE)
+            credentials = table.get_item(Key={'user_id': user_id}, ConsistentRead=True).get('Item')
+            if not credentials:
+                logger.info(f'User {user_id} has no Dexcom credentials, skipping.')
+                continue
 
             access_token = credentials['access_token']
             if is_token_expired(credentials):
