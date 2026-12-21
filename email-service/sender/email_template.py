@@ -66,7 +66,7 @@ KEY INSIGHTS
 
 ---
 You're receiving this because you signed up for Endo weekly reports.
-Update your preferences: {frontend_url}/settings
+Manage your account: {frontend_url}/account
 """
 
     return subject, "", text_body  # No HTML for MVP
