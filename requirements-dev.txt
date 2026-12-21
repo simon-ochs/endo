@@ -1,0 +1,3 @@
+-r user-management-api/requirements.txt
+boto3
+pytest
