@@ -167,6 +167,8 @@ def register(request: RegistrationRequest, db=Depends(get_db)):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Invalid password: {str(e)}"
         )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Registration error: {e}")
         raise HTTPException(
